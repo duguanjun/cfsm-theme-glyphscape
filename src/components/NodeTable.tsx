@@ -1,6 +1,6 @@
 import { memo } from "react"
 
-import { PingCell, type OpenNode } from "@/components/CardPing"
+import { PingCell, type OpenLatency, type OpenNode } from "@/components/CardPing"
 import { Country, daysLeft, deployed, monthUsage, showsTraffic } from "@/components/NodeCard"
 import { NodeLink } from "@/components/NodeLink"
 import { RouteStrip } from "@/components/RouteBadge"
@@ -39,13 +39,14 @@ const Bar = memo(function Bar({ pct, foot }: { pct: number | null; foot?: string
   )
 })
 
-export function NodeTable({ nodes, price, ping = true, rates, primary, onOpen }: {
+export function NodeTable({ nodes, price, ping = true, rates, primary, onOpen, onOpenLatency }: {
   nodes: Node[]
   price: boolean
   ping?: boolean
   rates: Rates
   primary: "CNY" | "USD"
   onOpen: OpenNode
+  onOpenLatency?: OpenLatency
 }) {
   // One column for every site: it stays while any of them shows traffic.
   const traffic = nodes.some(showsTraffic)
@@ -65,14 +66,14 @@ export function NodeTable({ nodes, price, ping = true, rates, primary, onOpen }:
           <span>{price ? t("价格 · 剩余") : t("到期")}</span>
         </div>
         {nodes.map((n) => (
-          <Row key={n.id} n={n} price={price} ping={ping} traffic={traffic} rates={rates} primary={primary} onOpen={onOpen} />
+          <Row key={n.id} n={n} price={price} ping={ping} traffic={traffic} rates={rates} primary={primary} onOpen={onOpen} onOpenLatency={onOpenLatency} />
         ))}
       </div>
     </Card>
   )
 }
 
-const Row = memo(function Row({ n, price, ping, traffic, rates, primary, onOpen }: {
+const Row = memo(function Row({ n, price, ping, traffic, rates, primary, onOpen, onOpenLatency }: {
   n: Node
   price: boolean
   ping: boolean
@@ -80,6 +81,7 @@ const Row = memo(function Row({ n, price, ping, traffic, rates, primary, onOpen 
   rates: Rates
   primary: "CNY" | "USD"
   onOpen: OpenNode
+  onOpenLatency?: OpenLatency
 }) {
   const pick = (both: { cny: number; usd: number }) => (primary === "CNY" ? money(both.cny, "CNY") : money(both.usd, "USD"))
   const m = n.metrics
@@ -136,7 +138,7 @@ const Row = memo(function Row({ n, price, ping, traffic, rates, primary, onOpen 
         <div className="truncate"><span className="text-rx">↓</span> {m ? rate(m.net_rx) : "—"}</div>
         <div className="mt-0.5 truncate"><span className="text-tx">↑</span> {m ? rate(m.net_tx) : "—"}</div>
       </div>
-      {ping && <PingCell node={n} onOpen={onOpen} />}
+      {ping && <PingCell node={n} onOpen={onOpen} onOpenLatency={onOpenLatency} />}
       {traffic && (
         <div className="min-w-0" data-cell="traffic">
           {!showsTraffic(n) ? (

@@ -6,6 +6,7 @@ import { maxProbeLines, PingConfig, usePingRanks } from "@/components/CardPing"
 import { EmptyState } from "@/components/EmptyState"
 import { BackIcon, DoorIcon, RippleIcon, SearchIcon } from "@/components/icons"
 import { Hero } from "@/components/Hero"
+import { LatencyDialog } from "@/components/LatencyDialog"
 import { NodeHead } from "@/components/NodeCard"
 import { NodeList } from "@/components/NodeList"
 import { SceneStage } from "@/components/SceneStage"
@@ -365,6 +366,17 @@ export default function App() {
   const canFetchServers = !configLoading && !configError && !!primaryConfig && !authRequired && !turnstileRequired
   const [open, detailTab, go, setDetailTab] = useNodeRoute()
 
+  // The latency dialog over the list, opened from a card's latency block.
+  const [latencyId, setLatencyId] = useState<string | null>(null)
+  const openLatency = useCallback((id: string) => {
+    prefetchDetail()
+    setLatencyId(id)
+  }, [])
+  const closeLatency = useCallback(() => setLatencyId(null), [])
+  useEffect(() => {
+    if (open !== null) setLatencyId(null)
+  }, [open])
+
   const { nodes, error, wsDown, resumeWs, retryWs, reloadNow, retryLoad } = useCfsmNodes({
     ready: canFetchServers,
     sites,
@@ -475,6 +487,7 @@ export default function App() {
     [nodes],
   )
   const selected = sorted.find((n) => n.id === open || n.rawId === open)
+  const latencyNode = latencyId ? sorted.find((n) => n.id === latencyId || n.rawId === latencyId) : undefined
   const effectiveSort = filters.sort === "ping" && !config.show_ping ? "default" : filters.sort
   const effectiveGroup = config.show_groups ? filters.group : null
   const pingRanks = usePingRanks(sorted, effectiveSort === "ping" && open === null, pingSettings)
@@ -750,6 +763,7 @@ export default function App() {
                   filters={filters}
                   onFilters={setFilters}
                   onOpen={go}
+                  onOpenLatency={openLatency}
                   onPrefetch={prefetchDetail}
                   toolbar={config.show_toolbar}
                   showGroups={config.show_groups}
@@ -786,6 +800,31 @@ export default function App() {
             </span>
           </p>
         </footer>
+
+        {latencyNode && (
+          <LatencyDialog
+            node={latencyNode}
+            onClose={closeLatency}
+            onOpenDetail={() => {
+              closeLatency()
+              go(latencyNode.id, "latency")
+            }}
+          >
+            <Suspense fallback={<Skeleton className="h-[26rem]" />}>
+              <Detail
+                node={latencyNode}
+                latencyOnly
+                allowLongHistory={authorized}
+                price={config.show_price}
+                rates={rates}
+                primary={primary}
+                turnstileEnabled={Boolean(primaryConfig?.turnstile_enabled)}
+                onUnauthorized={handleUnauthorized}
+                onForbidden={handleForbidden}
+              />
+            </Suspense>
+          </LatencyDialog>
+        )}
       </div>
     </PingConfig>
   )

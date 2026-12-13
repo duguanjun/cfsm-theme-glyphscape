@@ -4,7 +4,7 @@ import { BackIcon, InIcon, OutIcon, TagIcon } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { Flag, hasFlag } from "@/components/Flag"
-import { CardPing, type OpenNode } from "@/components/CardPing"
+import { CardPing, type OpenLatency, type OpenNode } from "@/components/CardPing"
 import { Meter } from "@/components/Meter"
 import { TrafficResetCompact } from "@/components/TrafficResetCompact"
 import { NodeLink } from "@/components/NodeLink"
@@ -241,13 +241,14 @@ const CardHead = memo(function CardHead({ node, name, os, virt, arch, days, show
   a.virt === b.virt && a.arch === b.arch && a.days === b.days && a.showExpire === b.showExpire &&
   a.status.word === b.status.word && a.status.label === b.status.label && a.status.full === b.status.full && a.status.tone === b.status.tone)
 
-export const NodeCard = memo(function NodeCard({ node, price, remarks, rates, primary, onOpen }: {
+export const NodeCard = memo(function NodeCard({ node, price, remarks, rates, primary, onOpen, onOpenLatency }: {
   node: Node
   price: boolean
   remarks: boolean
   rates: Rates
   primary: "CNY" | "USD"
   onOpen: OpenNode
+  onOpenLatency?: OpenLatency
 }) {
   const m = node.metrics
   const days = daysLeft(node)
@@ -365,7 +366,7 @@ export const NodeCard = memo(function NodeCard({ node, price, remarks, rates, pr
             </span>
           </div>
           {node.unlock && <UnlockStrip info={node.unlock} className="mt-2.5" />}
-          <CardPing node={node} onOpen={onOpen} />
+          <CardPing node={node} onOpen={onOpen} onOpenLatency={onOpenLatency} />
           </div>
           {offline && <OfflineVeil node={node} />}
           </div>

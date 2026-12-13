@@ -1,4 +1,4 @@
-import { createContext, memo, useContext, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { createContext, memo, useContext, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
 
 import { InIcon, OutIcon } from "@/components/icons"
 import { RouteBadge, RouteStrip } from "@/components/RouteBadge"
@@ -1208,12 +1208,15 @@ function CompactPingGrid({ lines, hours, grid }: { lines: ProbeLine[]; hours: nu
 
 export type OpenNode = (id: string, tab?: "resources" | "latency") => void
 
+/** Opens the latency dialog over the list for a node, instead of its detail page. */
+export type OpenLatency = (id: string) => void
+
 /**
  * Node card latency block: strictly computed synchronously from /api/servers 20-point
  * sliding window & latest ping/loss fields. Never polls history API from cards.
  * Also displays configured `route_ct/cu/cm` route badges inline or as a compact strip.
  */
-export const CardPing = memo(function CardPing({ node, onOpen }: { node: Node; onOpen?: OpenNode }) {
+export const CardPing = memo(function CardPing({ node, onOpen, onOpenLatency }: { node: Node; onOpen?: OpenNode; onOpenLatency?: OpenLatency }) {
   const { show, probes, layout, hours = 2, style, emptyMode, ghostLines = 3 } = useContext(PingConfig)
   if (!show) {
     if (!node.routes.length) return null
@@ -1227,7 +1230,14 @@ export const CardPing = memo(function CardPing({ node, onOpen }: { node: Node; o
   if (!lines.length) {
     return <EmptyPingSlot node={node} mode={emptyMode} ghostLines={ghostLines} style={style} layout={layout} />
   }
-  const clickable = !!onOpen
+  const clickable = !!(onOpen || onOpenLatency)
+  // A plain click opens the latency dialog over the list; a modified or middle
+  // click still opens the detail page's latency tab in a new tab.
+  const openLatency = (e: MouseEvent | KeyboardEvent) => {
+    if (openInNewTab(e, node.id, "latency")) return
+    if (onOpenLatency) onOpenLatency(node.id)
+    else onOpen?.(node.id, "latency")
+  }
   const realtimeOnly = node.sysConfig?.show_three_net_details === false
   // A single carrier has nothing to pair with, so it keeps the full-width row.
   const grid = layout === "grid" && lines.length > 1
@@ -1242,13 +1252,13 @@ export const CardPing = memo(function CardPing({ node, onOpen }: { node: Node; o
         tabIndex={clickable ? 0 : undefined}
         aria-label={clickable ? t("查看网络延迟图表") : undefined}
         aria-keyshortcuts={clickable ? "Control+Enter Meta+Enter Shift+Enter" : undefined}
-        onClick={clickable ? (e) => { e.stopPropagation(); if (!openInNewTab(e, node.id, "latency")) onOpen(node.id, "latency") } : undefined}
+        onClick={clickable ? (e) => { e.stopPropagation(); openLatency(e) } : undefined}
         onAuxClick={clickable ? (e) => { e.stopPropagation(); openInNewTab(e, node.id, "latency") } : undefined}
         onKeyDown={clickable ? (e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault()
             e.stopPropagation()
-            if (!openInNewTab(e, node.id, "latency")) onOpen(node.id, "latency")
+            openLatency(e)
           }
         } : undefined}
         className={cn(
@@ -1288,13 +1298,18 @@ export const CardPing = memo(function CardPing({ node, onOpen }: { node: Node; o
   )
 })
 
-export const PingCell = memo(function PingCell({ node, onOpen }: { node: Node; onOpen?: OpenNode }) {
+export const PingCell = memo(function PingCell({ node, onOpen, onOpenLatency }: { node: Node; onOpen?: OpenNode; onOpenLatency?: OpenLatency }) {
   const { show, probes } = useContext(PingConfig)
   const lines = show ? buildNodeProbeLines(node, probes) : []
   // A table row stays one line high: the rest are counted here and named in the tip.
   const shown = lines.slice(0, TABLE_PROBES)
   const more = lines.length - shown.length
-  const clickable = !!onOpen && lines.length > 0
+  const clickable = !!(onOpen || onOpenLatency) && lines.length > 0
+  const openLatency = (e: MouseEvent | KeyboardEvent) => {
+    if (openInNewTab(e, node.id, "latency")) return
+    if (onOpenLatency) onOpenLatency(node.id)
+    else onOpen?.(node.id, "latency")
+  }
   const cellTip = lines.length
     ? `${lines
         .map((l) => {
@@ -1313,13 +1328,13 @@ export const PingCell = memo(function PingCell({ node, onOpen }: { node: Node; o
       aria-label={clickable ? t("查看网络延迟图表") : undefined}
       aria-keyshortcuts={clickable ? "Control+Enter Meta+Enter Shift+Enter" : undefined}
       data-tip={cellTip}
-      onClick={clickable ? (e) => { e.stopPropagation(); if (!openInNewTab(e, node.id, "latency")) onOpen(node.id, "latency") } : undefined}
+      onClick={clickable ? (e) => { e.stopPropagation(); openLatency(e) } : undefined}
       onAuxClick={clickable ? (e) => { e.stopPropagation(); openInNewTab(e, node.id, "latency") } : undefined}
       onKeyDown={clickable ? (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault()
           e.stopPropagation()
-          if (!openInNewTab(e, node.id, "latency")) onOpen(node.id, "latency")
+          openLatency(e)
         }
       } : undefined}
       className={cn(

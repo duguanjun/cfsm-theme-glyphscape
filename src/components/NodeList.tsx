@@ -1,6 +1,6 @@
 import { useContext, useSyncExternalStore } from "react"
 
-import { PingConfig, type OpenNode } from "@/components/CardPing"
+import { PingConfig, type OpenLatency, type OpenNode } from "@/components/CardPing"
 import { EmptyState } from "@/components/EmptyState"
 import { Flag } from "@/components/Flag"
 import { SearchIcon, ServerIcon } from "@/components/icons"
@@ -26,7 +26,7 @@ function useWide() {
   )
 }
 
-export function NodeList({ nodes, groups, ungrouped, group, shown, counts, filters, onFilters, onOpen, onPrefetch, toolbar, showGroups = true, price, ping, rates, primary, view, onView }: {
+export function NodeList({ nodes, groups, ungrouped, group, shown, counts, filters, onFilters, onOpen, onOpenLatency, onPrefetch, toolbar, showGroups = true, price, ping, rates, primary, view, onView }: {
   counts: Record<Status, number>
   nodes: Node[]
   groups: string[]
@@ -36,6 +36,7 @@ export function NodeList({ nodes, groups, ungrouped, group, shown, counts, filte
   filters: Filters
   onFilters: (filters: Filters) => void
   onOpen: OpenNode
+  onOpenLatency?: OpenLatency
   onPrefetch?: () => void
   toolbar: boolean
   showGroups?: boolean
@@ -153,7 +154,7 @@ export function NodeList({ nodes, groups, ungrouped, group, shown, counts, filte
         </div>
       ) : view === "table" && wide ? (
         <div onPointerEnter={onPrefetch} onFocus={onPrefetch}>
-          <NodeTable nodes={shown} price={priced} ping={ping} rates={rates} primary={primary} onOpen={onOpen} />
+          <NodeTable nodes={shown} price={priced} ping={ping} rates={rates} primary={primary} onOpen={onOpen} onOpenLatency={onOpenLatency} />
         </div>
       ) : (
         <div
@@ -165,7 +166,7 @@ export function NodeList({ nodes, groups, ungrouped, group, shown, counts, filte
           onFocus={onPrefetch}
         >
           {shown.map((n) => (
-            <NodeCard key={n.id} node={n} price={priced} remarks={remarks} rates={rates} primary={primary} onOpen={onOpen} />
+            <NodeCard key={n.id} node={n} price={priced} remarks={remarks} rates={rates} primary={primary} onOpen={onOpen} onOpenLatency={onOpenLatency} />
           ))}
         </div>
       )}

@@ -95,7 +95,8 @@ export function NodeDetail({
   onUnauthorized,
   onForbidden,
   tab: controlledTab,
-  onTab
+  onTab,
+  latencyOnly = false
 }: {
   node: Node
   allowLongHistory: boolean
@@ -107,10 +108,12 @@ export function NodeDetail({
   onForbidden: (baseUrl: string) => void
   tab?: TabKey
   onTab?: (tab: TabKey) => void
+  /** Only the latency panel, for the dialog over the list: no facts, no tab switch. */
+  latencyOnly?: boolean
 }) {
   const ranges = useMemo(() => cfsmWindows(allowLongHistory), [allowLongHistory])
   const [localTab, setLocalTab] = useState<TabKey>(controlledTab ?? "resources")
-  const tab = controlledTab ?? localTab
+  const tab = latencyOnly ? "latency" : controlledTab ?? localTab
   const setTab = useCallback((next: TabKey) => {
     setLocalTab(next)
     onTab?.(next)
@@ -278,7 +281,9 @@ export function NodeDetail({
     }
   }, [floorKey])
 
-  const minHeight = floor.key === floorKey ? floor.height : 0
+  // The floor keeps the page from jumping as panels swap heights; a dialog
+  // sizes to its content instead.
+  const minHeight = latencyOnly ? 0 : floor.key === floorKey ? floor.height : 0
   const m = node.metrics
 
   const pingSeries = useMemo(
@@ -474,6 +479,7 @@ export function NodeDetail({
 
   return (
     <div className="space-y-4">
+      {!latencyOnly && (
       <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
         <Facts title={t("机器")}>
           <Fact label={t("系统")} value={parts(node.os, node.kernel)} />
@@ -568,8 +574,14 @@ export function NodeDetail({
           {node.unlock && <UnlockTable info={node.unlock} />}
         </div>
       </div>
+      )}
 
-      <div ref={area} id="node-charts" className="space-y-3 scroll-mt-4 border-t pt-3">
+      <div
+        ref={area}
+        id={latencyOnly ? undefined : "node-charts"}
+        className={latencyOnly ? "space-y-3" : "space-y-3 scroll-mt-4 border-t pt-3"}
+      >
+        {!latencyOnly && (
         <div
           role="tablist"
           aria-label={t("图表")}
@@ -608,6 +620,7 @@ export function NodeDetail({
             </button>
           ))}
         </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div role="group" aria-label={t("时间范围")} className="flex flex-wrap gap-1">
@@ -655,9 +668,10 @@ export function NodeDetail({
 
       <div
         ref={region}
-        id="node-tabpanel"
-        role="tabpanel"
-        aria-labelledby={`node-tab-${tab}`}
+        id={latencyOnly ? undefined : "node-tabpanel"}
+        role={latencyOnly ? "region" : "tabpanel"}
+        aria-label={latencyOnly ? t("网络延迟") : undefined}
+        aria-labelledby={latencyOnly ? undefined : `node-tab-${tab}`}
         style={minHeight ? { minHeight } : undefined}
       >
         <div ref={content}>

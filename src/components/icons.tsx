@@ -244,3 +244,12 @@ export const CheckIcon = memo(function CheckIcon(p: Props) {
     </Icon>
   )
 })
+
+/** Close a dialog. */
+export const CloseIcon = memo(function CloseIcon(p: Props) {
+  return (
+    <Icon {...p}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </Icon>
+  )
+})

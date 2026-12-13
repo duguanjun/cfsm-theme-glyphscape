@@ -318,6 +318,8 @@ const en: Record<string, string> = {
   "实时数据推流已达到站点设定的单次会话时长上限，已自动断开以节省连接资源。是否继续实时刷新？": "The live feed reached the session limit set for this site and was disconnected to save resources. Resume live updates?",
   "保持静态快照": "Keep snapshot",
   "恢复实时推送": "Resume live",
+  "查看详情": "View details",
+  "关闭弹窗": "Close dialog",
 }
 
 export default en
